@@ -1,0 +1,12 @@
+build/
+dist/
+DerivedData/
+com.apple.DeveloperTools/
+Emulsion.xcodeproj/
+__pycache__/
+*.pyc
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate
+.DS_Store
+Resources/default.metallib

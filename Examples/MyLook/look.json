@@ -1,0 +1,37 @@
+{
+  "id": "my-look",
+  "name": "My Look",
+  "subtitle": "示例 · 暖调胶片",
+  "lut": "look.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.45,
+  "vignetteStart": 0.30,
+  "vignetteEnd": 0.90,
+  "grainAmount": 0.22,
+  "softFocus": {
+    "radius": 4,
+    "widthOffset": 4.9,
+    "heightOffset": 5.8,
+    "colorMultiplier": 0.85,
+    "maskRadius": 0.7
+  },
+  "aberration": {
+    "blur": 0.012,
+    "falloff": 2.0
+  },
+  "overlay": {
+    "file": "overlay/leak_warm.png",
+    "blend": "screen",
+    "opacity": 0.4
+  },
+  "frame": {
+    "enabledByDefault": true,
+    "mode": "procedural",
+    "caption": "{lookName}",
+    "brand": "EMULSION",
+    "matte": "#F7F3EA",
+    "ink": "#2F2A24",
+    "innerShadow": true
+  },
+  "swatch": ["#F2C078", "#8A4A24"]
+}

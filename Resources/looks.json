@@ -1,0 +1,192 @@
+[
+ {
+  "id": "bmber",
+  "name": "Bmber 400",
+  "subtitle": "暖调 · 柔和对比 · 轻微褪色",
+  "lut": "bmber.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.55,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.28,
+  "frame": {
+   "enabledByDefault": true,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#F7F3EA",
+   "ink": "#2F2A24",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#F2C078",
+   "#8A4A24"
+  ],
+  "softFocus": {
+   "radius": 4,
+   "widthOffset": 4.9,
+   "heightOffset": 5.8,
+   "colorMultiplier": 0.82,
+   "maskRadius": 0.7
+  },
+  "aberration": {
+   "blur": 0.012,
+   "falloff": 2.0
+  },
+  "overlay": {
+   "file": "overlay_warm.png",
+   "blend": "screen",
+   "opacity": 0.5
+  }
+ },
+ {
+  "id": "werdant",
+  "name": "Werdant 200",
+  "subtitle": "青绿阴影 · 冷高光 · 低饱和",
+  "lut": "werdant.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.35,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.32,
+  "frame": {
+   "enabledByDefault": true,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#F2F4EA",
+   "ink": "#283226",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#8FB08A",
+   "#2F4A3A"
+  ],
+  "aberration": {
+   "blur": 0.02,
+   "falloff": 3.5
+  },
+  "overlay": {
+   "file": "overlay_cool.png",
+   "blend": "screen",
+   "opacity": 0.4
+  }
+ },
+ {
+  "id": "mocturne",
+  "name": "Mocturne 800",
+  "subtitle": "冷调 · 高对比 · 深阴影",
+  "lut": "mocturne.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.6,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.4,
+  "frame": {
+   "enabledByDefault": true,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#1A1A20",
+   "ink": "#E4E4EE",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#7F8FB8",
+   "#1D2233"
+  ],
+  "aberration": {
+   "blur": 0.03,
+   "falloff": 4.5
+  },
+  "overlay": {
+   "file": "overlay_cool.png",
+   "blend": "screen",
+   "opacity": 0.5
+  }
+ },
+ {
+  "id": "sierra",
+  "name": "Sierra 100",
+  "subtitle": "中性 · 通透 · 高清晰度",
+  "lut": "sierra.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.25,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.18,
+  "frame": {
+   "enabledByDefault": false,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#FFFFFF",
+   "ink": "#262626",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#CFCFC6",
+   "#5A5A52"
+  ]
+ },
+ {
+  "id": "mono",
+  "name": "Monochrome 400",
+  "subtitle": "黑白 · 柔和颗粒 · 中灰偏亮",
+  "lut": "mono.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.45,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.34,
+  "frame": {
+   "enabledByDefault": true,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#F5F5F3",
+   "ink": "#1C1C1C",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#D8D8D8",
+   "#2A2A2A"
+  ]
+ },
+ {
+  "id": "sunbleach",
+  "name": "Sunbleach 200",
+  "subtitle": "褪色 · 暖白 · 低对比",
+  "lut": "sunbleach.cube",
+  "lutIntensity": 1.0,
+  "vignetteAlpha": 0.3,
+  "vignetteStart": 0.3,
+  "vignetteEnd": 0.9,
+  "grainAmount": 0.3,
+  "frame": {
+   "enabledByDefault": true,
+   "mode": "procedural",
+   "caption": "{lookName}",
+   "brand": "EMULSION",
+   "matte": "#FBF3E1",
+   "ink": "#52402A",
+   "innerShadow": true
+  },
+  "swatch": [
+   "#EFD9B4",
+   "#9B7A55"
+  ],
+  "softFocus": {
+   "radius": 4,
+   "widthOffset": 4.5,
+   "heightOffset": 5.2,
+   "colorMultiplier": 0.9,
+   "maskRadius": 0.8
+  },
+  "overlay": {
+   "file": "overlay_warm.png",
+   "blend": "screen",
+   "opacity": 0.35
+  }
+ }
+]

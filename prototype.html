@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emulsion · macOS Prototype</title>
+<style>
+  :root {
+    --bg: #1c1c1f;
+    --window: #26262b;
+    --panel: #2b2b31;
+    --panel-2: #232328;
+    --line: rgba(255,255,255,.08);
+    --text: #ececf1;
+    --muted: #9b9ba6;
+    --accent: #d8a25c;
+    --accent-soft: rgba(216,162,92,.16);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #35353d 0%, #161618 60%, #0f0f11 100%);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .window {
+    width: min(1320px, 100%);
+    height: min(860px, 100%);
+    min-height: 620px;
+    background: var(--window);
+    border-radius: 18px;
+    box-shadow: 0 40px 120px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .titlebar {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    gap: 10px;
+    background: linear-gradient(180deg, #2f2f36, #2a2a30);
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .lights { display: flex; gap: 8px; }
+  .light { width: 12px; height: 12px; border-radius: 50%; }
+  .light.red { background: #ff5f57; }
+  .light.yellow { background: #febc2e; }
+  .light.green { background: #28c840; }
+  .title {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    font-size: 13px; font-weight: 600; letter-spacing: .3px;
+    color: #dedee6;
+  }
+  .badge {
+    margin-left: auto;
+    font-size: 10px; letter-spacing: .12em;
+    color: var(--accent);
+    border: 1px solid rgba(216,162,92,.45);
+    background: var(--accent-soft);
+    padding: 3px 7px; border-radius: 999px;
+  }
+  .toolbar {
+    height: 54px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--window);
+  }
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(255,255,255,.1);
+    background: linear-gradient(180deg, #3a3a42, #33333a);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: .15s ease;
+  }
+  .btn:hover { border-color: rgba(255,255,255,.22); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn.primary {
+    background: linear-gradient(180deg, #e3b775, #cf9a4f);
+    color: #34230f;
+    border-color: rgba(0,0,0,.15);
+    font-weight: 650;
+  }
+  .btn.ghost { background: transparent; }
+  .spacer { flex: 1; }
+  .layout { flex: 1; display: flex; min-height: 0; }
+
+  .sidebar {
+    width: 250px;
+    background: var(--panel-2);
+    border-right: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .side-head { padding: 14px 14px 8px; }
+  .side-head h2 {
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 2px; font-weight: 600;
+  }
+  .side-head p { margin: 0; font-size: 11.5px; color: #777782; }
+  .look-list { overflow-y: auto; padding: 6px 10px 12px; }
+  .look-list::-webkit-scrollbar { width: 8px; }
+  .look-list::-webkit-scrollbar-thumb { background: #3c3c45; border-radius: 4px; }
+  .look {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px; border-radius: 10px; cursor: pointer;
+    border: 1px solid transparent;
+    transition: .15s ease;
+    margin-bottom: 4px;
+  }
+  .look:hover { background: rgba(255,255,255,.045); }
+  .look.active {
+    background: rgba(216,162,92,.12);
+    border-color: rgba(216,162,92,.45);
+  }
+  .swatch {
+    width: 38px; height: 38px; border-radius: 9px; flex: 0 0 auto;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  }
+  .look-name { font-size: 12.5px; font-weight: 600; }
+  .look-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+  .side-section {
+    margin: 8px 14px 4px; font-size: 10px; letter-spacing: .12em;
+    color: #6f6f7a; text-transform: uppercase;
+  }
+  .look.disabled { opacity: .35; cursor: default; }
+  .look.disabled:hover { background: transparent; }
+
+  .stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(800px 500px at 50% 30%, rgba(255,255,255,.035), transparent 70%),
+      repeating-conic-gradient(from 45deg, #141417 0 25%, #17171a 0 50%) 0 0/22px 22px;
+    position: relative;
+    min-width: 0;
+    padding: 22px;
+  }
+  .canvas-shell {
+    position: relative;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 6px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.06);
+    overflow: hidden;
+    background: #0e0e10;
+  }
+  #preview {
+    display: block;
+    max-width: 100%;
+    max-height: min(640px, 62vh);
+    width: auto;
+    height: auto;
+  }
+  .drop-hint {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 10px; color: #cfcfd8;
+    background: rgba(10,10,12,.55);
+    backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: .18s ease;
+    font-size: 13px;
+  }
+  .stage.dragging .drop-hint { opacity: 1; }
+  .drop-hint strong { color: var(--accent); font-size: 15px; }
+
+  .inspector {
+    width: 292px;
+    background: var(--panel-2);
+    border-left: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    min-height: 0;
+  }
+  .insp-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+  .insp-head h2 { margin: 0; font-size: 14px; }
+  .insp-head p { margin: 4px 0 0; font-size: 11px; color: var(--muted); }
+  .insp-body { padding: 12px 16px 16px; overflow-y: auto; }
+  .control { margin: 14px 0; }
+  .control .row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 7px;
+  }
+  .control label { font-size: 12px; color: #d6d6de; }
+  .control .val { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent) var(--fill, 50%), #44444d var(--fill, 50%));
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #f2f2f6; border: 2px solid #cfcfd8;
+    box-shadow: 0 2px 6px rgba(0,0,0,.5); cursor: pointer;
+  }
+  .switch-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; margin-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .switch-row span { font-size: 12px; }
+  .switch {
+    position: relative; width: 38px; height: 22px; border-radius: 999px;
+    background: #44444d; cursor: pointer; transition: .18s ease;
+    border: none; padding: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #f2f2f6; transition: .18s ease;
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { left: 19px; }
+  .frame-note {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; padding: 2px 0 0; font-size: 11px; color: var(--muted);
+  }
+  .frame-note b { color: #d6d6de; font-weight: 500; text-align: right; }
+  .seg {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: #2e2e35; border: 1px solid rgba(255,255,255,.08);
+    border-radius: 8px; overflow: hidden;
+  }
+  .seg button {
+    appearance: none; border: 0; background: transparent;
+    color: var(--muted); font-size: 11px; padding: 7px 0;
+    cursor: pointer; transition: .15s ease;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active { background: rgba(216,162,92,.18); color: #f1dcbd; font-weight: 600; }
+  .meta {
+    margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line);
+    font-size: 11px; color: var(--muted); line-height: 1.7;
+  }
+  .meta b { color: #d6d6de; font-weight: 600; }
+  .statusbar {
+    height: 30px; display: flex; align-items: center;
+    gap: 14px; padding: 0 14px;
+    border-top: 1px solid var(--line);
+    background: #232328; color: var(--muted);
+    font-size: 10.5px; letter-spacing: .02em;
+  }
+  .statusbar .dot { width: 6px; height: 6px; border-radius: 50%; background: #52c46a; }
+  .statusbar .right { margin-left: auto; }
+  .hint {
+    position: absolute; left: 16px; bottom: 14px;
+    font-size: 10.5px; color: rgba(255,255,255,.4);
+    pointer-events: none;
+  }
+  @media (max-width: 1080px) {
+    .sidebar { width: 210px; }
+    .inspector { width: 250px; }
+  }
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="lights">
+      <div class="light red"></div><div class="light yellow"></div><div class="light green"></div>
+    </div>
+    <div class="title">Emulsion</div>
+    <div class="badge">PROTOTYPE</div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary" id="openBtn">打开图片</button>
+    <button class="btn" id="compareBtn">查看原图</button>
+    <div class="spacer"></div>
+    <button class="btn ghost" id="resetBtn">重置参数</button>
+    <button class="btn" id="exportBtn">导出 PNG</button>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-head">
+        <h2>Looks</h2>
+        <p>胶片风格预设</p>
+      </div>
+      <div class="look-list" id="lookList"></div>
+      <div class="side-section">Custom</div>
+      <div class="look-list">
+        <div class="look disabled">
+          <div class="swatch" style="background:linear-gradient(135deg,#555,#333)"></div>
+          <div><div class="look-name">自定义预设</div><div class="look-sub">即将推出</div></div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="canvas-shell">
+        <canvas id="preview"></canvas>
+      </div>
+      <div class="drop-hint">
+        <strong>拖入一张照片</strong>
+        <span>或点击左上角「打开图片」</span>
+      </div>
+      <div class="hint">按住空格可快速对比原图</div>
+    </main>
+
+    <aside class="inspector">
+      <div class="insp-head">
+        <h2 id="lookTitle">Bmber 400</h2>
+        <p id="lookDesc">暖调 · 柔和对比 · 轻微褪色</p>
+      </div>
+      <div class="insp-body">
+        <div class="control">
+          <div class="row"><label>画幅比例</label><span class="val" id="ratioVal">原始</span></div>
+          <div class="seg" id="ratioSeg">
+            <button data-ratio="original" class="active">原始</button>
+            <button data-ratio="2:3">2:3</button>
+            <button data-ratio="3:2">3:2</button>
+            <button data-ratio="1:1">1:1</button>
+          </div>
+        </div>
+        <div class="control">
+          <div class="row"><label for="intensity">Look 强度</label><span class="val" id="intensityVal">100%</span></div>
+          <input type="range" id="intensity" min="0" max="100" value="100">
+        </div>
+        <div class="control">
+          <div class="row"><label for="grain">颗粒</label><span class="val" id="grainVal">25%</span></div>
+          <input type="range" id="grain" min="0" max="100" value="25">
+        </div>
+        <div class="control">
+          <div class="row"><label for="vignette">暗角</label><span class="val" id="vignetteVal">40%</span></div>
+          <input type="range" id="vignette" min="0" max="100" value="40">
+        </div>
+        <div class="switch-row">
+          <span>照片边框</span>
+          <button class="switch on" id="frameToggle" aria-label="切换边框"></button>
+        </div>
+        <div class="frame-note"><span>边框样式</span><b id="frameNote">暖白纸边 · 预设定义</b></div>
+        <div class="meta">
+          <div><b>文件</b> <span id="metaName">示例场景</span></div>
+          <div><b>尺寸</b> <span id="metaSize">—</span></div>
+          <div><b>画幅</b> <span id="metaCrop">原始</span></div>
+          <div><b>色彩空间</b> sRGB · 8-bit</div>
+          <div><b>渲染</b> <span id="metaTime">—</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="statusbar">
+    <span class="dot"></span>
+    <span id="statusLeft">就绪</span>
+    <span class="right">Emulsion Prototype · 交互演示，非最终渲染</span>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script>
+(() => {
+  "use strict";
+
+  const MAX_W = 1000;
+  const MAX_H = 680;
+
+  const LOOKS = {
+    bmber: {
+      name: "Bmber 400",
+      desc: "暖调 · 柔和对比 · 轻微褪色",
+      swatch: ["#f2c078", "#8a4a24"],
+      grade: { temp: .16, tint: .03, contrast: 1.06, sat: .93, lift: .03,
+               gamma: [1.02, 1.0, .96], shadow: [.02, .01, -.01], high: [.06, .03, -.02] }
+    },
+    werdant: {
+      name: "Werdant 200",
+      desc: "青绿阴影 · 冷高光 · 低饱和",
+      swatch: ["#8fb08a", "#2f4a3a"],
+      grade: { temp: -.05, tint: .02, contrast: 1.02, sat: .85, lift: .02,
+               gamma: [.98, 1.02, 1.0], shadow: [-.01, .03, .02], high: [.0, .01, .03] }
+    },
+    mocturne: {
+      name: "Mocturne 800",
+      desc: "冷调 · 高对比 · 深阴影",
+      swatch: ["#7f8fb8", "#1d2233"],
+      grade: { temp: -.12, tint: -.02, contrast: 1.16, sat: .82, lift: .0,
+               gamma: [.96, 1.0, 1.05], shadow: [-.01, .0, .04], high: [.02, .02, .05] }
+    },
+    sierra: {
+      name: "Sierra 100",
+      desc: "中性 · 通透 · 高清晰度",
+      swatch: ["#cfcfc6", "#5a5a52"],
+      grade: { temp: 0, tint: 0, contrast: 1.10, sat: 1.0, lift: .01,
+               gamma: [1.0, 1.0, 1.0], shadow: [.0, .0, .0], high: [.0, .0, .0] }
+    },
+    mono: {
+      name: "Monochrome 400",
+      desc: "黑白 · 柔和颗粒 · 中灰偏亮",
+      swatch: ["#d8d8d8", "#2a2a2a"],
+      grade: { temp: 0, tint: 0, contrast: 1.08, sat: 0, lift: .02,
+               gamma: [1.0, 1.0, 1.0], shadow: [0, 0, 0], high: [0, 0, 0] }
+    },
+    sunbleach: {
+      name: "Sunbleach 200",
+      desc: "褪色 · 暖白 · 低对比",
+      swatch: ["#efd9b4", "#9b7a55"],
+      grade: { temp: .12, tint: .04, contrast: .92, sat: .78, lift: .07,
+               gamma: [1.04, 1.0, .94], shadow: [.03, .02, .0], high: [.05, .03, .0] }
+    }
+  };
+
+  // 每款 Look 自带边框样式（预设的一部分）
+  const FRAMES = {
+    bmber: {
+      label: "暖白纸边",
+      paper: ["#f7f3ea", "#e6ddcc"],
+      ink: "rgba(50,44,38,.78)",
+      brandInk: "rgba(50,44,38,.55)",
+      caption: "Bmber 400",
+      brand: "EMULSION",
+      light: false
+    },
+    werdant: {
+      label: "象牙绿边",
+      paper: ["#f2f4ea", "#dde3d2"],
+      ink: "rgba(40,50,38,.78)",
+      brandInk: "rgba(40,50,38,.50)",
+      caption: "Werdant 200",
+      brand: "EMULSION",
+      light: false
+    },
+    mocturne: {
+      label: "黑卡纸边",
+      paper: ["#1a1a20", "#0f0f13"],
+      ink: "rgba(228,228,238,.88)",
+      brandInk: "rgba(228,228,238,.42)",
+      caption: "Mocturne 800",
+      brand: "EMULSION",
+      light: true
+    },
+    sierra: {
+      label: "纯白细边",
+      paper: ["#ffffff", "#f1f1f1"],
+      ink: "rgba(38,38,38,.72)",
+      brandInk: "rgba(38,38,38,.45)",
+      caption: "Sierra 100",
+      brand: "EMULSION",
+      light: false,
+      sideRatio: 0.055,
+      bottomRatio: 0.065
+    },
+    mono: {
+      label: "银盐纸边",
+      paper: ["#f5f5f3", "#e1e1dc"],
+      ink: "rgba(28,28,28,.82)",
+      brandInk: "rgba(28,28,28,.48)",
+      caption: "Monochrome 400",
+      brand: "EMULSION",
+      light: false
+    },
+    sunbleach: {
+      label: "奶油褪色边",
+      paper: ["#fbf3e1", "#ebdcc0"],
+      ink: "rgba(82,64,42,.78)",
+      brandInk: "rgba(82,64,42,.48)",
+      caption: "Sunbleach 200",
+      brand: "EMULSION",
+      light: false
+    }
+  };
+
+  const state = {
+    look: "bmber",
+    intensity: 1,
+    grain: .25,
+    vignette: .4,
+    frame: true,
+    before: false,
+    original: null,
+    source: null,
+    ratio: "original",
+    fileName: "示例场景",
+    seed: 20261229
+  };
+
+  const canvas = document.getElementById("preview");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const lookList = document.getElementById("lookList");
+  const stage = document.getElementById("stage");
+  const fileInput = document.getElementById("fileInput");
+
+  // ---------- 工具 ----------
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+
+  function smoothstep(a, b, x) {
+    const t = clamp01((x - a) / (b - a || 1e-6));
+    return t * t * (3 - 2 * t);
+  }
+
+  function hash(x, y, s) {
+    let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ Math.imul(s | 0, 1442695041);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  }
+
+  // ---------- 示例场景 ----------
+  function makeScene() {
+    const c = document.createElement("canvas");
+    c.width = 1000; c.height = 680;
+    const g = c.getContext("2d");
+
+    const sky = g.createLinearGradient(0, 0, 0, 430);
+    sky.addColorStop(0, "#1e2a46");
+    sky.addColorStop(.42, "#5a5f7e");
+    sky.addColorStop(.72, "#c98a63");
+    sky.addColorStop(1, "#f0b072");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, c.width, 460);
+
+    const sun = g.createRadialGradient(700, 300, 8, 700, 300, 230);
+    sun.addColorStop(0, "rgba(255,238,196,.95)");
+    sun.addColorStop(.25, "rgba(255,206,140,.55)");
+    sun.addColorStop(1, "rgba(255,190,120,0)");
+    g.fillStyle = sun;
+    g.fillRect(0, 0, c.width, c.height);
+
+    g.fillStyle = "#ffe9bd";
+    g.beginPath(); g.arc(700, 300, 42, 0, Math.PI * 2); g.fill();
+
+    // 远山
+    g.fillStyle = "#3c3b4d";
+    g.beginPath();
+    g.moveTo(0, 430);
+    g.lineTo(120, 365); g.lineTo(240, 410); g.lineTo(360, 350);
+    g.lineTo(520, 420); g.lineTo(660, 370); g.lineTo(820, 415);
+    g.lineTo(1000, 360); g.lineTo(1000, 470); g.lineTo(0, 470);
+    g.closePath(); g.fill();
+
+    // 近岸
+    g.fillStyle = "#2e2d3a";
+    g.beginPath();
+    g.moveTo(0, 455);
+    g.lineTo(160, 420); g.lineTo(330, 450); g.lineTo(500, 425);
+    g.lineTo(680, 455); g.lineTo(860, 430); g.lineTo(1000, 450);
+    g.lineTo(1000, 500); g.lineTo(0, 500);
+    g.closePath(); g.fill();
+
+    // 水面
+    const water = g.createLinearGradient(0, 470, 0, 680);
+    water.addColorStop(0, "#6b5a68");
+    water.addColorStop(.35, "#4a4a63");
+    water.addColorStop(1, "#232535");
+    g.fillStyle = water;
+    g.fillRect(0, 470, c.width, 210);
+
+    // 太阳倒影
+    for (let i = 0; i < 26; i++) {
+      const y = 486 + i * 7;
+      const w = 30 + i * 9 + Math.sin(i * 1.7) * 16;
+      g.fillStyle = `rgba(255,205,150,${.16 - i * .004})`;
+      g.fillRect(700 - w / 2, y, w, 2.2);
+    }
+
+    // 前景岩石
+    const rocks = [
+      [120, 600, 130, 55], [250, 640, 180, 70], [430, 610, 150, 62],
+      [610, 650, 210, 80], [820, 620, 170, 64], [930, 660, 140, 52]
+    ];
+    for (const [x, y, w, h] of rocks) {
+      g.fillStyle = "#1a1a23";
+      g.beginPath();
+      g.ellipse(x, y, w / 2, h / 2, -.12, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(255,190,140,.06)";
+      g.beginPath();
+      g.ellipse(x - w * .12, y - h * .18, w * .32, h * .2, -.2, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // 轻微空气感
+    const haze = g.createLinearGradient(0, 300, 0, 520);
+    haze.addColorStop(0, "rgba(255,210,160,.10)");
+    haze.addColorStop(1, "rgba(255,210,160,0)");
+    g.fillStyle = haze;
+    g.fillRect(0, 300, c.width, 260);
+
+    return c;
+  }
+
+  // ---------- 调色 ----------
+  function gradeImage(orig, w, h) {
+    const src = orig.data;
+    const out = ctx.createImageData(w, h);
+    const dst = out.data;
+    const look = LOOKS[state.look].grade;
+    const intensity = state.intensity;
+    const grainAmt = state.grain;
+    const vig = state.vignette;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        let r = src[i] / 255, g = src[i + 1] / 255, b = src[i + 2] / 255;
+        const or = r, og = g, ob = b;
+
+        // 色温 / 色调
+        r *= 1 + look.temp * .18;
+        b *= 1 - look.temp * .18;
+        g *= 1 + look.tint * .08;
+
+        // 对比度
+        r = (r - .5) * look.contrast + .5;
+        g = (g - .5) * look.contrast + .5;
+        b = (b - .5) * look.contrast + .5;
+
+        // 提黑
+        const lift = look.lift;
+        r = lift + r * (1 - lift);
+        g = lift + g * (1 - lift);
+        b = lift + b * (1 - lift);
+
+        // 分离色调
+        const luma = .2126 * r + .7152 * g + .0722 * b;
+        const sw = Math.max(0, 1 - luma * 2);
+        const hw = Math.max(0, (luma - .5) * 2);
+        r += look.shadow[0] * sw * .09 + look.high[0] * hw * .09;
+        g += look.shadow[1] * sw * .09 + look.high[1] * hw * .09;
+        b += look.shadow[2] * sw * .09 + look.high[2] * hw * .09;
+
+        // 通道 gamma
+        r = Math.pow(clamp01(r), look.gamma[0]);
+        g = Math.pow(clamp01(g), look.gamma[1]);
+        b = Math.pow(clamp01(b), look.gamma[2]);
+
+        // 饱和度
+        const l2 = .2126 * r + .7152 * g + .0722 * b;
+        r = l2 + (r - l2) * look.sat;
+        g = l2 + (g - l2) * look.sat;
+        b = l2 + (b - l2) * look.sat;
+
+        // Look 强度混合
+        r = or + (r - or) * intensity;
+        g = og + (g - og) * intensity;
+        b = ob + (b - ob) * intensity;
+
+        // 暗角
+        if (vig > 0) {
+          const dx = x / w - .5, dy = y / h - .5;
+          const d = Math.hypot(dx, dy) / .7071;
+          const p = smoothstep(.3, .95, d) * vig;
+          const k = 1 - p * .55;
+          r *= k; g *= k; b *= k;
+        }
+
+        // 颗粒
+        if (grainAmt > 0) {
+          const n = hash(x, y, state.seed);
+          const lum = .2126 * r + .7152 * g + .0722 * b;
+          const k = grainAmt * (1 - smoothstep(.75, 1, lum)) * .35;
+          const gr = r <= .5 ? 2 * r * n : 1 - 2 * (1 - r) * (1 - n);
+          const gg = g <= .5 ? 2 * g * n : 1 - 2 * (1 - g) * (1 - n);
+          const gb = b <= .5 ? 2 * b * n : 1 - 2 * (1 - b) * (1 - n);
+          r += (gr - r) * k;
+          g += (gg - g) * k;
+          b += (gb - b) * k;
+        }
+
+        dst[i] = r * 255;
+        dst[i + 1] = g * 255;
+        dst[i + 2] = b * 255;
+        dst[i + 3] = src[i + 3];
+      }
+    }
+    return out;
+  }
+
+  // ---------- 边框 ----------
+  function drawFrame(w, h) {
+    const f = FRAMES[state.look];
+    const side = Math.max(10, Math.round(w * (f.sideRatio || .045)));
+    const top = side;
+    const bottom = Math.max(24, Math.round(h * (f.bottomRatio || .11)));
+
+    const paper = ctx.createLinearGradient(0, 0, 0, h);
+    paper.addColorStop(0, f.paper[0]);
+    paper.addColorStop(1, f.paper[1]);
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, w, top);
+    ctx.fillRect(0, h - bottom, w, bottom);
+    ctx.fillRect(0, top, side, h - top - bottom);
+    ctx.fillRect(w - side, top, side, h - top - bottom);
+
+    ctx.save();
+    if (f.light) {
+      ctx.strokeStyle = "rgba(255,255,255,.18)";
+      ctx.lineWidth = Math.max(1, w * .002);
+      ctx.strokeRect(side, top, w - 2 * side, h - top - bottom);
+      ctx.strokeStyle = "rgba(0,0,0,.45)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(side + 1.5, top + 1.5, w - 2 * side - 3, h - top - bottom - 3);
+    } else {
+      ctx.strokeStyle = "rgba(0,0,0,.20)";
+      ctx.lineWidth = Math.max(1, w * .002);
+      ctx.strokeRect(side, top, w - 2 * side, h - top - bottom);
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(side + 1.5, top + 1.5, w - 2 * side - 3, h - top - bottom - 3);
+    }
+
+    const fs = Math.max(12, Math.round(h * .030));
+    ctx.fillStyle = f.ink;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `italic 600 ${fs}px "Snell Roundhand","Bradley Hand",cursive`;
+    ctx.fillText(f.caption || LOOKS[state.look].name, side * 1.1, h - bottom * .42);
+
+    if (f.brand) {
+      ctx.textAlign = "right";
+      ctx.fillStyle = f.brandInk;
+      ctx.font = `500 ${Math.max(10, fs * .72)}px -apple-system,"Helvetica Neue",sans-serif`;
+      ctx.fillText(f.brand, w - side * 1.1, h - bottom * .42);
+    }
+    ctx.restore();
+  }
+
+  // ---------- 渲染 ----------
+  let pending = false;
+  function scheduleRender() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      render();
+    });
+  }
+
+  function render() {
+    if (!state.original) return;
+    const t0 = performance.now();
+    const w = canvas.width, h = canvas.height;
+
+    if (state.before) {
+      ctx.putImageData(state.original, 0, 0);
+    } else {
+      const graded = gradeImage(state.original, w, h);
+      ctx.putImageData(graded, 0, 0);
+      if (state.frame) drawFrame(w, h);
+    }
+
+    const ms = Math.round(performance.now() - t0);
+    document.getElementById("metaTime").textContent = ms + " ms";
+    document.getElementById("statusLeft").textContent =
+      `${w} × ${h} · ${RATIO_LABELS[state.ratio]} · sRGB · ${state.before ? "原图" : LOOKS[state.look].name}`;
+  }
+
+  // ---------- 载入图片 ----------
+  const RATIO_LABELS = { original: "原始", "2:3": "2:3", "3:2": "3:2", "1:1": "1:1" };
+
+  function setSource(source, name) {
+    state.source = source;
+    state.fileName = name;
+    document.getElementById("metaName").textContent = name;
+    applyRatio();
+  }
+
+  function applyRatio() {
+    const source = state.source;
+    if (!source) return;
+    const sw = source.width || source.naturalWidth;
+    const sh = source.height || source.naturalHeight;
+
+    let cw = sw, ch = sh;
+    if (state.ratio !== "original") {
+      const target = state.ratio === "2:3" ? 2 / 3 : state.ratio === "3:2" ? 3 / 2 : 1;
+      if (sw / sh > target) cw = Math.round(sh * target);
+      else ch = Math.round(sw / target);
+    }
+    const sx = Math.round((sw - cw) / 2);
+    const sy = Math.round((sh - ch) / 2);
+    const scale = Math.min(MAX_W / cw, MAX_H / ch, 1);
+
+    canvas.width = Math.max(1, Math.round(cw * scale));
+    canvas.height = Math.max(1, Math.round(ch * scale));
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(source, sx, sy, cw, ch, 0, 0, canvas.width, canvas.height);
+
+    state.original = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    document.getElementById("metaSize").textContent = `${canvas.width} × ${canvas.height}`;
+    document.getElementById("metaCrop").textContent =
+      `${RATIO_LABELS[state.ratio]} · 源 ${sw} × ${sh}`;
+    document.getElementById("ratioVal").textContent = RATIO_LABELS[state.ratio];
+
+    for (const b of document.querySelectorAll("#ratioSeg button")) {
+      b.classList.toggle("active", b.dataset.ratio === state.ratio);
+    }
+    render();
+  }
+
+  function setRatio(ratio) {
+    if (!RATIO_LABELS[ratio]) return;
+    state.ratio = ratio;
+    applyRatio();
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    const img = new Image();
+    img.onload = () => {
+      setSource(img, file.name);
+      URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => {
+      document.getElementById("statusLeft").textContent = "无法解码该图片（浏览器可能不支持此格式）";
+    };
+    img.src = URL.createObjectURL(file);
+  }
+
+  // ---------- Look 列表 ----------
+  function buildLookList() {
+    lookList.innerHTML = "";
+    for (const [id, look] of Object.entries(LOOKS)) {
+      const el = document.createElement("div");
+      el.className = "look" + (id === state.look ? " active" : "");
+      el.dataset.id = id;
+      const sw = document.createElement("div");
+      sw.className = "swatch";
+      sw.style.background = `linear-gradient(135deg, ${look.swatch[0]}, ${look.swatch[1]})`;
+      const txt = document.createElement("div");
+      txt.innerHTML = `<div class="look-name">${look.name}</div><div class="look-sub">${look.desc}</div>`;
+      el.appendChild(sw); el.appendChild(txt);
+      el.addEventListener("click", () => selectLook(id));
+      lookList.appendChild(el);
+    }
+  }
+
+  function selectLook(id) {
+    state.look = id;
+    for (const el of lookList.querySelectorAll(".look")) {
+      el.classList.toggle("active", el.dataset.id === id);
+    }
+    document.getElementById("lookTitle").textContent = LOOKS[id].name;
+    document.getElementById("lookDesc").textContent = LOOKS[id].desc;
+    document.getElementById("frameNote").textContent = (FRAMES[id] ? FRAMES[id].label : "无") + " · 预设定义";
+    state.before = false;
+    document.getElementById("compareBtn").textContent = "查看原图";
+    scheduleRender();
+  }
+
+  // ---------- 控件 ----------
+  function setSliderFill(el) {
+    const pct = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.setProperty("--fill", pct + "%");
+  }
+
+  function bindSlider(id, key, labelId, scale = 100, suffix = "%") {
+    const el = document.getElementById(id);
+    const label = document.getElementById(labelId);
+    const update = () => {
+      const v = Number(el.value);
+      state[key] = v / scale;
+      label.textContent = Math.round(v) + suffix;
+      setSliderFill(el);
+      scheduleRender();
+    };
+    el.addEventListener("input", update);
+    update();
+  }
+
+  bindSlider("intensity", "intensity", "intensityVal", 100);
+  bindSlider("grain", "grain", "grainVal", 100);
+  bindSlider("vignette", "vignette", "vignetteVal", 100);
+
+  const frameToggle = document.getElementById("frameToggle");
+  frameToggle.addEventListener("click", () => {
+    state.frame = !state.frame;
+    frameToggle.classList.toggle("on", state.frame);
+    scheduleRender();
+  });
+
+  const compareBtn = document.getElementById("compareBtn");
+  function toggleCompare() {
+    state.before = !state.before;
+    compareBtn.textContent = state.before ? "查看效果" : "查看原图";
+    scheduleRender();
+  }
+  compareBtn.addEventListener("click", toggleCompare);
+
+  document.getElementById("openBtn").addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) loadFile(f);
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    document.getElementById("intensity").value = 100;
+    document.getElementById("grain").value = 25;
+    document.getElementById("vignette").value = 40;
+    document.getElementById("intensity").dispatchEvent(new Event("input"));
+    document.getElementById("grain").dispatchEvent(new Event("input"));
+    document.getElementById("vignette").dispatchEvent(new Event("input"));
+    state.frame = true;
+    frameToggle.classList.add("on");
+    state.before = false;
+    compareBtn.textContent = "查看原图";
+    scheduleRender();
+  });
+
+  document.getElementById("exportBtn").addEventListener("click", () => {
+    canvas.toBlob(blob => {
+      const a = document.createElement("a");
+      const name = state.fileName.replace(/\.[^.]+$/, "") || "emulsion";
+      a.href = URL.createObjectURL(blob);
+      a.download = `${name}-${state.look}-${state.ratio.replace(":", "x")}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, "image/png");
+  });
+
+  // 空格对比
+  window.addEventListener("keydown", e => {
+    if (e.code === "Space" && !e.repeat) {
+      e.preventDefault();
+      if (!state.before) toggleCompare();
+    }
+  });
+  window.addEventListener("keyup", e => {
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (state.before) toggleCompare();
+    }
+  });
+
+  // 拖拽
+  ["dragenter", "dragover"].forEach(evt => stage.addEventListener(evt, e => {
+    e.preventDefault();
+    stage.classList.add("dragging");
+  }));
+  ["dragleave", "drop"].forEach(evt => stage.addEventListener(evt, e => {
+    e.preventDefault();
+    stage.classList.remove("dragging");
+  }));
+  stage.addEventListener("drop", e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  for (const b of document.querySelectorAll("#ratioSeg button")) {
+    b.addEventListener("click", () => setRatio(b.dataset.ratio));
+  }
+
+  // ---------- 初始化 ----------
+  buildLookList();
+  const params = new URLSearchParams(location.search);
+  const initialLook = params.get("look");
+  selectLook(initialLook && LOOKS[initialLook] ? initialLook : state.look);
+  const initialRatio = params.get("ratio");
+  if (initialRatio && RATIO_LABELS[initialRatio]) setRatio(initialRatio);
+  setSource(makeScene(), "示例场景");
+})();
+</script>
+</body>
+</html>

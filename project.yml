@@ -1,0 +1,41 @@
+name: Emulsion
+options:
+  bundleIdPrefix: app.emulsion
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+
+targets:
+  Emulsion:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: Resources
+        buildPhase: resources
+    preBuildScripts:
+      - name: Build CI Kernels
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          xcrun metal -fcikernel "$SRCROOT/Kernels/Kernels.ci.metal" -o "$SRCROOT/Resources/default.metallib"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.emulsion.mac
+        PRODUCT_NAME: Emulsion
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_STYLE: Automatic
+        COMBINE_HIDPI_IMAGES: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
